@@ -195,7 +195,7 @@ Skip upload if the prototype already has the working firmware. Uploading is need
 1. Install the ESP32 board package by Espressif Systems in Arduino IDE; select **ESP32 Dev Module**.
 2. Install PubSubClient, ArduinoJson **6.x**, SparkFun MAX3010x Sensor Library, Adafruit MPU6050 and Adafruit Unified Sensor. Accept required Adafruit dependencies, including BusIO.
 3. Open **firmware/BioSync/BioSync.ino** with all sibling files together, including web_portal.cpp/.h, config.h and both processor implementations.
-4. Before uploading, confirm the web-server startup-order correction described above is present. The successful device had a local correction; do not overwrite it with an uncorrected repository copy.
+4. Before uploading, confirm the web-server startup-order correction described above is present (`server.begin()` after `startAPMode()`/`connectWiFi()` in `web_portal.cpp`). The repository's `firmware/BioSync/` sketch includes it; the older PlatformIO copy that lacked it has been removed. PlatformIO users can build the same sketch with `pio run -t upload` from `firmware/`.
 5. Select the detected USB port, upload and confirm verification succeeds. Wi-Fi credentials are entered in the portal, not hardcoded.
 6. Set Serial Monitor to 115200 baud. EN resets the program; BOOT has different setup/flashing roles. If pressing EN disrupts USB, capture startup after reconnecting instead.
 

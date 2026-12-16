@@ -20,7 +20,7 @@
 - **Storage Layer**: SQLite for local single-user MVP, implemented using a modular repository pattern (`ITaskRepository`, `ISessionRepository`, `IVitalsRepository`) so storage remains easily replaceable if MongoDB or PostgreSQL is required later.
 - **Transport Layer**: MQTT over local Mosquitto broker (Topic: `biosync/{deviceId}/vitals`).
 - **Hardware Node**: Classic ESP32-WROOM-32 micro-controller, MAX30102 pulse oximeter/heart-rate sensor, MPU6050 6-DOF accelerometer/gyroscope.
-- **ESP32 Firmware**: Arduino IDE C++ Sketch located at `firmware/BioSync/BioSync.ino`.
+- **ESP32 Firmware**: Arduino IDE C++ Sketch located at `firmware/BioSync/BioSync.ino`. This is the only firmware source; `firmware/platformio.ini` builds the same folder with PlatformIO.
 
 ---
 
@@ -32,13 +32,16 @@ BioSync/
 ├── backend/                  # Independent Node.js + Express + TS + Socket.io + SQLite + MQTT
 ├── shared/                   # Shared TS contracts, scoring formulas, task planner & alerts
 ├── firmware/
-│   └── BioSync/              # Arduino IDE ESP32 Firmware Sketch
+│   ├── platformio.ini        # PlatformIO build of the same sketch (src_dir = BioSync)
+│   └── BioSync/              # Arduino IDE ESP32 Firmware Sketch (single firmware source)
 │       ├── BioSync.ino       # Main Arduino sketch file (100Hz sampling, 60s RMSSD, gravity removal)
 │       ├── config.h          # Wi-Fi credentials, MQTT broker IP & pin definitions
 │       ├── pulse_processor.h # MAX30102 signal processing & peak detection header (240 samples buffer)
 │       ├── pulse_processor.cpp
 │       ├── motion_processor.h# MPU6050 accelerometer gravity removal header
-│       └── motion_processor.cpp
+│       ├── motion_processor.cpp
+│       ├── web_portal.h      # Wi-Fi/MQTT setup portal & NVS settings header
+│       └── web_portal.cpp
 ├── tests/                    # Automated Vitest test suite (fake clock, scoring, ranking, integration)
 │   ├── scoring.test.ts       # Test score boundaries, null inputs, motion gating, stale data
 │   ├── planner.test.ts       # Test difficulty matching, overdue priority, bounded urgency
@@ -122,6 +125,9 @@ $$\text{score} = \text{clamp}(\text{base} - \text{penalty}, 0, 100)$$
   3. `ArduinoJson` by Benoit Blanchon (v6.21.4)
   4. `SparkFun MAX3010x Pulse and Proximity Sensor Library` (`setup(0x1F, 1, 2, 100, 411, 4096)`)
   5. `Adafruit MPU6050` & `Adafruit Unified Sensor`
+
+### Building with PlatformIO (optional)
+`firmware/BioSync/` is the single firmware source. `firmware/platformio.ini` points PlatformIO at that folder (`src_dir = BioSync`), so both toolchains compile identical code. From `firmware/`, run `pio run` to build or `pio run -t upload` to flash, and `pio device monitor` for the 115200-baud serial log. Make firmware changes in `firmware/BioSync/` only; there is no separate PlatformIO `src/` or `include/` copy.
 
 ### Evaluator Wi-Fi & MQTT Web Setup Procedure
 Instead of hardcoding Wi-Fi credentials or broker IP addresses, the ESP32 provides a password-protected **Web Setup Portal**:

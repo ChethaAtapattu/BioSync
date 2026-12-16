@@ -21,7 +21,7 @@ Transport: **MQTT over Wi-Fi** (Topic: `biosync/ESP32-HW-001/vitals`)
 
 ## Evaluator Setup Procedure
 
-1. **Upload Sketch**: Open `BioSync.ino` in Arduino IDE, select board `ESP32 Dev Module`, and click **Upload**.
+1. **Upload Sketch**: Open `BioSync.ino` in Arduino IDE, select board `ESP32 Dev Module`, and click **Upload**. (Or, with PlatformIO, run `pio run -t upload` from `firmware/`; it builds this same folder.)
 2. **Connect to Access Point**: On first boot, connect your laptop or phone Wi-Fi to:
    - **SSID**: `BioSync-Setup`
    - **Password**: `biosyncsetup`
