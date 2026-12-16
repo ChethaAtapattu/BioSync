@@ -8,8 +8,8 @@ export class ClaudeRecommendationService {
 
   constructor() {
     const apiKey = process.env.ANTHROPIC_API_KEY;
-    this.model = process.env.ANTHROPIC_MODEL || "claude-3-5-sonnet-20241022";
-    this.timeoutMs = parseInt(process.env.CLAUDE_TIMEOUT_MS || "5000", 10);
+    this.model = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
+    this.timeoutMs = parseInt(process.env.CLAUDE_TIMEOUT_MS || "10000", 10);
 
     if (apiKey && apiKey.trim().length > 0) {
       this.anthropic = new Anthropic({ apiKey });
@@ -54,21 +54,32 @@ Respond ONLY with a valid JSON object matching this schema:
 }`;
 
       // Enforce timeout via Promise.race
+      // Current models always think before answering, and thinking tokens count
+      // toward max_tokens, so leave headroom beyond the short JSON reply.
+      // Low effort keeps latency down for this small, time-boxed request.
+      // output_config is cast because the pinned SDK predates its types.
       const apiCall = this.anthropic.messages.create({
         model: this.model,
-        max_tokens: 300,
+        max_tokens: 2000,
         messages: [{ role: "user", content: prompt }],
-      });
+        output_config: { effort: "low" },
+      } as any);
 
       const timeoutPromise = new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error("Claude API request timed out")), this.timeoutMs)
       );
 
       const response: any = await Promise.race([apiCall, timeoutPromise]);
-      const contentText = response.content[0]?.text || "";
+      // The response may start with a thinking block, so read the text block.
+      const textBlock = (response.content ?? []).find((b: any) => b.type === "text");
+      const contentText: string = textBlock?.text || "";
 
-      // Validate JSON response
-      const parsed = JSON.parse(contentText);
+      // Validate JSON response (tolerate a ```json fence around the object)
+      const jsonStart = contentText.indexOf("{");
+      const jsonEnd = contentText.lastIndexOf("}");
+      const parsed = JSON.parse(
+        jsonStart >= 0 && jsonEnd > jsonStart ? contentText.slice(jsonStart, jsonEnd + 1) : contentText
+      );
       if (parsed.advice && parsed.suggestedAction) {
         return {
           source: "ai",
